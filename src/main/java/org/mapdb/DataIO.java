@@ -410,8 +410,23 @@ public final class DataIO {
     }
 
 
+    /**
+     * Skip the requested number of bytes, reading a single byte when skip makes no progress.
+     *
+     * @throws EOFException if that read reaches the end of the stream
+     * @throws IOException if the stream fails to skip or read
+     */
     public static void skipFully(InputStream in, long length) throws IOException {
-        while ((length -= in.skip(length)) > 0);
+        do {
+            long skipped = in.skip(length);
+            if (skipped == 0 && length > 0) {
+                if (in.read() < 0) {
+                    throw new EOFException();
+                }
+                skipped = 1;
+            }
+            length -= skipped;
+        } while (length > 0);
     }
 
     public static long fillLowBits(int bitCount) {
